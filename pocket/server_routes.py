@@ -106,7 +106,8 @@ def register(routes, output_dir, user_dir, cache_dir=None, history_getter=None, 
         return web.json_response(await _run(
             lambda: g.list(offset=_int(request, "offset", 0), limit=_int(request, "limit", 60),
                            folder=q.get("folder"), kind=q.get("kind", "all"),
-                           fav=q.get("fav") == "1", q=q.get("q"))))
+                           fav=q.get("fav") == "1", q=q.get("q"),
+                           recursive=q.get("recursive", "1") != "0")))
 
     @routes.get("/pocket/api/thumb")
     @guarded
