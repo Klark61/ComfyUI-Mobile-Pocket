@@ -218,20 +218,28 @@ class Gallery:
             self._sig, self._items, self._folders = sig, items, sorted(folders)
             return self._items, self._folders
 
-    def list(self, offset=0, limit=60, folder=None, kind="all", fav=False, q=None):
+    def list(self, offset=0, limit=60, folder=None, kind="all", fav=False, q=None, recursive=True):
         items, folders = self._scan()
         favs = self._load_favs()
         q = (q or "").lower()
         sel = []
         for i in items:
-            if folder and i["folder"] != folder and not i["folder"].startswith(folder + "/"):
-                continue
+            if recursive:
+                if folder and i["folder"] != folder and not i["folder"].startswith(folder + "/"):
+                    continue
+            else:
+                if i["folder"] != (folder or ""):
+                    continue
+                
             if kind in ("image", "video") and i["kind"] != kind:
                 continue
+
             if fav and i["path"] not in favs:
                 continue
+
             if q and q not in i["path"].lower():
                 continue
+
             sel.append(i)
         offset = max(0, offset)
         limit = max(1, min(limit, 500))

@@ -88,7 +88,10 @@ export function Gallery({ active }) {
   const [folders, setFolders] = useState([]);
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [more, setMore] = useState(false);
-  const [filters, setFilters] = useState({ folder: '', kind: 'all', fav: false, q: '' });
+  const [filters, setFilters] = useState({
+    folder: '', kind: 'all', fav: false, q: '',
+    recursive: localStorage.getItem('pocket.gallery.recursive') !== '0',
+   });
   const [qInput, setQInput] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [selected, setSelected] = useState(null); // Set<string> | null
@@ -108,12 +111,23 @@ export function Gallery({ active }) {
 
   const params = (offset) => {
     const f = filtersRef.current;
-    return { offset, limit: PAGE, folder: f.folder, kind: f.kind === 'all' ? '' : f.kind, fav: f.fav, q: f.q };
+    return {
+      offset, limit: PAGE, folder: f.folder, kind: f.kind === 'all' ? '' : f.kind, fav: f.fav, q: f.q,
+      recursive: f.recursive ? '1' : '0',
+    };
   };
   const scroller = () => rootRef.current?.parentElement;
 
   const reloading = useRef(false);
   const anchor = useRef(null);
+
+  // store recursive setting in local storage
+  useEffect(() => {
+    localStorage.setItem(
+      'pocket.gallery.recursive',
+      filters.recursive ? '1' : '0'
+    );
+  }, [filters.recursive]);
 
   // Remember which tile is at the top of the viewport so list changes above it don't move the content
   // (iOS has no overflow-anchor; where it exists the correction below is simply ~0).
@@ -363,7 +377,7 @@ export function Gallery({ active }) {
   };
   const setF = (patch) => { setSelected(null); setFilters((f) => ({ ...f, ...patch })); };
   const selecting = !!selected;
-  const filtered = !!(filters.q || filters.folder || filters.kind !== 'all');
+  const filtered = !!(filters.q || filters.folder || filters.kind !== 'all' || !filters.recursive);
 
   return html`
     <div class="gallery" ref=${rootRef}>
@@ -379,9 +393,18 @@ export function Gallery({ active }) {
             </div>`
           : html`
             ${folders.length > 0 && html`<div class="chips" role="group" aria-label="Folders">
-              <button class=${'chip' + (!filters.folder ? ' on' : '')} aria-pressed=${!filters.folder} onClick=${() => setF({ folder: '' })}>All</button>
+              <button class=${'chip' + (!filters.folder ? ' on' : '')} aria-pressed=${!filters.folder} onClick=${() => setF({ folder: '' })}>${filters.recursive ? 'All' : 'Root'}</button>
               ${folders.map((f) => html`<button key=${f} class=${'chip' + (filters.folder === f ? ' on' : '')} aria-pressed=${filters.folder === f} onClick=${() => setF({ folder: f })}>${icon('folder', { size: 14 })}${f}</button>`)}
             </div>`}
+            <label class="recursive-toggle" style="margin-left: 16px;">
+              <input
+                type="checkbox"
+                checked=${filters.recursive}
+                onChange=${(e) => setF({ recursive: e.target.checked })}
+              />
+              <span class="recursive-slider"></span>
+              <span>Include subfolders</span>
+            </label>
             <div class="gctl">
               <div class="seg" role="group" aria-label="Media type">
                 ${KINDS.map(([k, l]) => html`<button key=${k} class=${filters.kind === k ? 'on' : ''} aria-pressed=${filters.kind === k} onClick=${() => setF({ kind: k })}>${l}</button>`)}
